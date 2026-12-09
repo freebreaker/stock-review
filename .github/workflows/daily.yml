@@ -1,0 +1,36 @@
+name: daily-review
+on:
+  schedule:
+    - cron: "10 7 * * 1-5"   # 15:10 Asia/Shanghai, weekdays
+    - cron: "10 7 1 * *"     # monthly heartbeat to keep schedules enabled
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Heartbeat (keep scheduled workflows enabled)
+        if: github.event.schedule == '10 7 1 * *'
+        run: |
+          date -u +%FT%TZ > heartbeat.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add heartbeat.txt
+          git commit -m "heartbeat" || exit 0
+          git push
+      - name: Run daily review
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_JWT: ${{ secrets.SUPABASE_SERVICE_ROLE_JWT }}
+        run: node daily.mjs
+      - name: National team ETF tracking
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_JWT: ${{ secrets.SUPABASE_SERVICE_ROLE_JWT }}
+        run: node national.mjs
