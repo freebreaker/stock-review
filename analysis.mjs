@@ -52,7 +52,8 @@ export function detectPoint(k, i, ind, volRatio) {
     return { bs: "S1", label: "S1 跌破 MA10", tone: "warn", note: `收盘 ${bar.close} 跌破 MA10 ${ma10.toFixed(2)}，量能 ${v} 倍` };
   // 冲高回落：盘中从最高点回落 ≥3.5%，且当日未大涨 —— 高位派发最典型的形态
   const offHigh = +(((bar.high - bar.close) / bar.close) * 100).toFixed(2);
-  if (offHigh >= 3.5 && pct <= 1)
+  const amplitude = +(((bar.high - bar.low) / prev.close) * 100).toFixed(2);
+  if (offHigh >= 3.5 && amplitude >= 5 && pct <= 1)
     return { bs: "S1", label: "S1 冲高回落", tone: "bad", note: `最高 ${bar.high} 回落到 ${bar.close}（-${offHigh}%），当日 ${pct > 0 ? "+" : ""}${pct}%，长上影` };
   if (high20 && bar.close > high20 && v != null && v >= 1.5)
     return { bs: "B2", label: "B2 放量突破", tone: "good", note: `收盘 ${bar.close} 突破 20 日高 ${high20.toFixed(2)}，量能 ${v} 倍` };
@@ -118,8 +119,9 @@ export function buildPlan({ price, ind, point, owned, item }) {
     if (!item?.cost) {
       plans.push({ level: null, label: "先补成本", action: "补齐成本和手数后，才能给出减仓比例与止损金额" });
     }
-    if (ma30) plans.push({ level: ma30, label: "止损线 MA30", action: `收盘跌破 ${ma30.toFixed(2)} 清仓${lots >= 2 ? "或先减 2/3" : ""}` });
-    if (ma20) plans.push({ level: ma20, label: "观察线 MA20", action: `跌破 ${ma20.toFixed(2)} 且当日跌超 3%，${lots >= 2 ? "减半" : "清仓"}` });
+    const below = (lv) => lv <= price;
+    if (ma30) plans.push({ level: ma30, label: "止损线 MA30", action: `${below(ma30) ? `收盘跌破 ${ma30.toFixed(2)}` : `反抽到 ${ma30.toFixed(2)} 附近不过`} 清仓${lots >= 2 ? "或先减 2/3" : ""}` });
+    if (ma20) plans.push({ level: ma20, label: "观察线 MA20", action: `${below(ma20) ? `跌破 ${ma20.toFixed(2)}` : `反抽 ${ma20.toFixed(2)} 遇阻回落`} 且当日跌超 3%，${lots >= 2 ? "减半" : "清仓"}` });
     if (ma10) plans.push({ level: ma10, label: "减仓线 MA10", action: `反弹到 ${ma10.toFixed(2)} 附近若放量滞涨，${lots >= 2 ? "减 1/3–1/2" : "全清"}` });
     if (high20 && high20 > price) plans.push({ level: high20, label: "突破确认", action: `放量站上 ${high20.toFixed(2)} 并缩量回踩不破，视为转强` });
   } else {
