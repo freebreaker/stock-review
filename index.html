@@ -261,6 +261,9 @@ function stockRow(item, owned) {
     pnlHtml = `<span class="${cls(pnl)}">${money(pnl)} ${pct(pp)}</span>`;
   } else if (owned && (!item.cost || !item.lots)) {
     pnlHtml = '<span class="muted">待填</span>';
+  } else if (!owned) {
+    const c20 = r?.raw?.chg20;
+    pnlHtml = c20 == null ? '<span class="muted">—</span>' : `<span class="${cls(c20)}">${pct(c20)}</span>`;
   }
   const act = r?.action || "暂无";
   return `<tr data-code="${esc(item.code)}">
